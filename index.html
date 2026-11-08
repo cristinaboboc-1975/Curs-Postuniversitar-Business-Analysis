@@ -46,7 +46,14 @@
     let questionsList = [];
     let studentsList = [];
 
-    // --- VERIFICARE DREPTURI PE FIECARE ZI/MODUL ---
+// Transformă parola în text indescifrabil (ex: "parola123" -> "e8d95a51f3...")
+async function hashPass(str) {
+  const buffer = new TextEncoder().encode(str.trim());
+  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// --- VERIFICARE DREPTURI PE FIECARE ZI/MODUL ---
     function canManageCourse(user, courseId) {
       if (!user) return false;
       if (user.role === 'superadmin') return true;
@@ -118,35 +125,44 @@
     }
 
     // --- LOGICĂ AUTENTIFICARE ---
-    async function login(email, pass) {
-      const cleanEmail = email.trim().toLowerCase();
-      const cleanPass = pass.trim();
 
-      try {
-        const { data, error } = await sb
-          .from('users')
-          .select('*')
-          .eq('email', cleanEmail)
-          .eq('pass', cleanPass);
+async function login(email, pass) {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanPass = pass.trim();
+  const hashedInput = await hashPass(cleanPass);
 
-        if (error) {
-          alert("Eroare Supabase RLS / Permisiuni: " + error.message);
-          console.error(error);
-          return;
-        }
+  try {
+    const { data, error } = await sb
+      .from('users')
+      .select('*')
+      .eq('email', cleanEmail);
 
-        if (data && data.length > 0) {
-          currentUser = data[0];
-          sessionStorage.setItem('ba_lms_user', JSON.stringify(currentUser));
-          loadCloudData();
-        } else {
-          alert("Date incorecte! Nu s-a găsit niciun cont cu emailul '" + cleanEmail + "' și parola introdusă.");
-        }
-      } catch (err) {
-        alert("Eroare de conexiune la Supabase: " + err.message);
-      }
+    if (error || !data || data.length === 0) {
+      alert("Date incorecte!");
+      return;
     }
 
+    const user = data[0];
+
+    // Verificăm dacă se potrivește hash-ul SAU parola veche în text clar
+    if (user.pass === hashedInput || user.pass === cleanPass) {
+      
+      // AUTO-MIGRARE: Dacă parola era încă în text clar în Supabase, o cifrăm acum pe loc!
+      if (user.pass === cleanPass) {
+        await sb.from('users').update({ pass: hashedInput }).eq('id', user.id);
+        user.pass = hashedInput;
+      }
+
+      currentUser = user;
+      sessionStorage.setItem('ba_lms_user', JSON.stringify(currentUser));
+      loadCloudData();
+    } else {
+      alert("Parolă incorectă!");
+    }
+  } catch (err) {
+    alert("Eroare conexiune: " + err.message);
+  }
+}
     function logout() {
       currentUser = null;
       sessionStorage.removeItem('ba_lms_user');
@@ -157,37 +173,41 @@
     }
 
     // --- SCHIMBARE PAROLĂ UTILIZATOR ---
-    async function changePassword(newPass, confirmPass) {
-      if (!newPass || newPass.trim().length < 4) {
-        alert("Parola trebuie să aibă cel puțin 4 caractere!");
-        return;
-      }
-      if (newPass.trim() !== confirmPass.trim()) {
-        alert("Parolele introduse nu coincid!");
-        return;
-      }
 
-      try {
-        const { error } = await sb
-          .from('users')
-          .update({ pass: newPass.trim() })
-          .eq('id', currentUser.id);
+async function changePassword(newPass, confirmPass) {
+  if (!newPass || newPass.trim().length < 4) {
+    alert("Parola trebuie să aibă cel puțin 4 caractere!");
+    return;
+  }
+  if (newPass.trim() !== confirmPass.trim()) {
+    alert("Parolele introduse nu coincid!");
+    return;
+  }
 
-        if (error) {
-          alert("Eroare la actualizarea parolei în baza de date: " + error.message);
-          return;
-        }
+  try {
+    // 1. Cifrăm noua parolă
+    const hashed = await hashPass(newPass);
 
-        currentUser.pass = newPass.trim();
-        sessionStorage.setItem('ba_lms_user', JSON.stringify(currentUser));
-        showPasswordModal = false;
-        alert("Parola ta a fost schimbată cu succes!");
-        render();
-      } catch (err) {
-        alert("Eroare de rețea: " + err.message);
-      }
+    // 2. Salvăm HASH-UL în Supabase (nu textul clar)
+    const { error } = await sb
+      .from('users')
+      .update({ pass: hashed })
+      .eq('id', currentUser.id);
+
+    if (error) {
+      alert("Eroare la salvare: " + error.message);
+      return;
     }
 
+    currentUser.pass = hashed;
+    sessionStorage.setItem('ba_lms_user', JSON.stringify(currentUser));
+    showPasswordModal = false; // sau cum ai numit variabila de închidere modal
+    alert("Parola a fost schimbată cu succes! În baza de date apare cifrată.");
+    render();
+  } catch (err) {
+    alert("Eroare de rețea: " + err.message);
+  }
+}
     // --- ÎNCĂRCARE SUPORT CURS (PDF - PROTEJAT) ---
     async function uploadCoursePdf(courseId, file) {
       if (!file) return;
