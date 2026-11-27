@@ -764,7 +764,7 @@ async function changePassword(newPass, confirmPass) {
             </div>
           </div>
 
-         <div class="grid gap-4 sm:grid-cols-2">
+<div class="grid gap-4 sm:grid-cols-2">
             ${coursesList.map(course => {
               const isFinalExam = course.day === 'Final';
               const canEditThisCourse = canManageCourse(currentUser, course.id);
@@ -772,7 +772,7 @@ async function changePassword(newPass, confirmPass) {
               const myQuizResult = quizResultsList.find(r => r.course_id === course.id && r.user_id === currentUser.id);
 
               return `
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
                   <div>
                     <div class="flex justify-between items-center mb-2">
                       <span class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full">${course.day}</span>
@@ -780,85 +780,94 @@ async function changePassword(newPass, confirmPass) {
                     </div>
                     <h3 class="font-bold text-slate-800 text-base mb-1">${course.title}</h3>
                     <p class="text-xs font-medium text-indigo-600 mb-2"><i class="fa-solid fa-user-tie mr-1"></i> ${course.lecturer}</p>
-                    <p class="text-slate-600 text-xs mb-3 line-clamp-2">${course.description}</p>
+                    <p class="text-slate-600 text-xs mb-3 ${isFinalExam ? '' : 'line-clamp-2'}">${course.description}</p>
 
-                    <!-- SECTIUNE MATERIALE ADITIONALE (QUIZ, ENUNT TEMA, RESURSE DATASETS) -->
-                    <div class="space-y-2 mb-4">
-                      <div class="flex flex-wrap gap-2">
-                        ${course.quiz_url ? `
-                          <button onclick="startQuiz(coursesList.find(c => c.id === ${course.id}))" class="bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition">
-                            <i class="fa-solid fa-puzzle-piece text-purple-600"></i> ${myQuizResult ? `Test Moodle (Nota ${myQuizResult.grade_10})` : 'Susține Test Moodle'}
-                          </button>
-                        ` : ''}
+                    ${isFinalExam ? `
+                      <div class="mt-3">
+                        <a href="https://docs.google.com/document/d/1OTcS1WocST4AQb8btgK9a7bumCqlEmDipoTehk-aCc4/edit?usp=sharing" target="_blank" class="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-3.5 py-2 rounded-lg text-xs font-semibold transition">
+                          <i class="fa-solid fa-file-word text-indigo-600"></i> Propuneri Teme și Constituire Echipe (Google Docs)
+                        </a>
+                      </div>
+                    ` : `
+                      <!-- SECTIUNE MATERIALE ADITIONALE (QUIZ, ENUNT TEMA, RESURSE DATASETS) -->
+                      <div class="space-y-2 mb-4">
+                        <div class="flex flex-wrap gap-2">
+                          ${course.quiz_url ? `
+                            <button onclick="startQuiz(coursesList.find(c => c.id === ${course.id}))" class="bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition">
+                              <i class="fa-solid fa-puzzle-piece text-purple-600"></i> ${myQuizResult ? `Test Moodle (Nota ${myQuizResult.grade_10})` : 'Susține Test Moodle'}
+                            </button>
+                          ` : ''}
 
-                        ${course.assignment_url ? `
-                          <a href="${course.assignment_url}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition">
-                            <i class="fa-solid fa-file-lines text-emerald-600"></i> Enunț Temă
-                          </a>
+                          ${course.assignment_url ? `
+                            <a href="${course.assignment_url}" target="_blank" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition">
+                              <i class="fa-solid fa-file-lines text-emerald-600"></i> Enunț Temă
+                            </a>
+                          ` : ''}
+                        </div>
+
+                        <!-- LISTĂ MATERIALE DIDACTICE DESCĂRCABILE -->
+                        ${resources.length > 0 ? `
+                          <div class="bg-sky-50/70 p-2.5 rounded-lg border border-sky-200 text-xs">
+                            <span class="font-bold text-sky-900 block mb-1.5"><i class="fa-solid fa-folder-open text-sky-600 mr-1"></i> Materiale Didactice & Date Descărcabile:</span>
+                            <div class="space-y-1">
+                              ${resources.map((res, idx) => `
+                                <div class="flex items-center justify-between bg-white p-1.5 rounded border border-sky-100">
+                                  <a href="${res.url}" target="_blank" download="${res.name}" class="text-indigo-600 font-semibold hover:underline truncate max-w-[220px] flex items-center gap-1">
+                                    <i class="fa-solid fa-file-arrow-down text-sky-600"></i> ${res.name}
+                                  </a>
+                                  ${canEditThisCourse ? `
+                                    <button onclick="deleteDownloadableResource(${course.id}, ${idx})" class="text-red-500 hover:text-red-700 ml-2" title="Șterge fișier">
+                                      <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                  ` : ''}
+                                </div>
+                              `).join('')}
+                            </div>
+                          </div>
                         ` : ''}
                       </div>
+                    `}
+                  </div>
 
-                      <!-- LISTĂ MATERIALE DIDACTICE DESCĂRCABILE -->
-                      ${resources.length > 0 ? `
-                        <div class="bg-sky-50/70 p-2.5 rounded-lg border border-sky-200 text-xs">
-                          <span class="font-bold text-sky-900 block mb-1.5"><i class="fa-solid fa-folder-open text-sky-600 mr-1"></i> Materiale Didactice & Date Descărcabile:</span>
-                          <div class="space-y-1">
-                            ${resources.map((res, idx) => `
-                              <div class="flex items-center justify-between bg-white p-1.5 rounded border border-sky-100">
-                                <a href="${res.url}" target="_blank" download="${res.name}" class="text-indigo-600 font-semibold hover:underline truncate max-w-[220px] flex items-center gap-1">
-                                  <i class="fa-solid fa-file-arrow-down text-sky-600"></i> ${res.name}
-                                </a>
-                                ${canEditThisCourse ? `
-                                  <button onclick="deleteDownloadableResource(${course.id}, ${idx})" class="text-red-500 hover:text-red-700 ml-2" title="Șterge fișier">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                  </button>
-                                ` : ''}
-                              </div>
-                            `).join('')}
+                  ${!isFinalExam ? `
+                    <div class="space-y-2 border-t pt-3 border-slate-100">
+                      <button onclick="selectedCourse = coursesList.find(c => c.id === ${course.id}); render();" class="w-full bg-slate-900 text-white py-2 rounded-lg text-xs font-medium hover:bg-indigo-600 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-eye text-xs"></i> Vizualizează Suport Curs Securizat (Nedescărcabil)
+                      </button>
+
+                      ${canEditThisCourse ? `
+                        <div class="bg-indigo-50/70 p-3 rounded-lg border border-indigo-200 text-xs space-y-2.5 mt-2">
+                          <span class="font-bold text-indigo-900 block border-b border-indigo-200 pb-1">
+                            <i class="fa-solid fa-sliders text-indigo-600 mr-1"></i> Administrare Modul (${course.day}):
+                          </span>
+                          
+                          <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-file-pdf text-red-500 mr-1"></i> Suport Curs Protejat (PDF):</label>
+                            <input type="file" accept=".pdf" onchange="uploadCoursePdf(${course.id}, this.files[0])" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                          </div>
+
+                          <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-file-circle-plus text-sky-600 mr-1"></i> Materiale Didactice Descărcabile (Multi-fișier):</label>
+                            <input type="file" multiple onchange="uploadDownloadableResources(${course.id}, this.files)" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-700">
+                          </div>
+
+                          <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-puzzle-piece text-purple-600 mr-1"></i> Quiz Moodle Interactiv (Fișier TXT format Aiken):</label>
+                            <input type="file" accept=".txt" onchange="uploadCourseQuiz(${course.id}, this.files[0])" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700">
+                          </div>
+
+                          <div>
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-file-signature text-emerald-600 mr-1"></i> Enunț Temă (Fișier):</label>
+                            <input type="file" onchange="uploadCourseAssignment(${course.id}, this.files[0])" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700">
                           </div>
                         </div>
                       ` : ''}
                     </div>
-                  </div>
-
-                  <div class="space-y-2 border-t pt-3 border-slate-100">
-                    <button onclick="selectedCourse = coursesList.find(c => c.id === ${course.id}); render();" class="w-full bg-slate-900 text-white py-2 rounded-lg text-xs font-medium hover:bg-indigo-600 transition flex items-center justify-center gap-2">
-                      <i class="fa-solid fa-eye text-xs"></i> Vizualizează Suport Curs Securizat (Nedescărcabil)
-                    </button>
-
-                    ${canEditThisCourse ? `
-                      <div class="bg-indigo-50/70 p-3 rounded-lg border border-indigo-200 text-xs space-y-2.5 mt-2">
-                        <span class="font-bold text-indigo-900 block border-b border-indigo-200 pb-1">
-                          <i class="fa-solid fa-sliders text-indigo-600 mr-1"></i> Administrare Modul (${course.day}):
-                        </span>
-                        
-                        <div>
-                          <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-file-pdf text-red-500 mr-1"></i> Suport Curs Protejat (PDF):</label>
-                          <input type="file" accept=".pdf" onchange="uploadCoursePdf(${course.id}, this.files[0])" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
-                        </div>
-
-                        <div>
-                          <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-file-circle-plus text-sky-600 mr-1"></i> Materiale Didactice Descărcabile (Multi-fișier):</label>
-                          <input type="file" multiple onchange="uploadDownloadableResources(${course.id}, this.files)" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-700">
-                        </div>
-
-                        <div>
-                          <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-puzzle-piece text-purple-600 mr-1"></i> Quiz Moodle Interactiv (Fișier TXT format Aiken):</label>
-                          <input type="file" accept=".txt" onchange="uploadCourseQuiz(${course.id}, this.files[0])" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700">
-                        </div>
-
-                        <div>
-                          <label class="block text-[11px] font-semibold text-slate-700 mb-0.5"><i class="fa-solid fa-file-signature text-emerald-600 mr-1"></i> Enunț Temă (Fișier):</label>
-                          <input type="file" onchange="uploadCourseAssignment(${course.id}, this.files[0])" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700">
-                        </div>
-                      </div>
-                    ` : ''}
-                  </div>
+                  ` : ''}
                 </div>
               `;
             }).join('')}
-          </div>
-        `;
+          </div>        `;
       }
 
       // TAB 2: PREDARE TEME (CURSANT) SAU CORECTARE (LECTORI)
