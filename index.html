@@ -764,14 +764,15 @@ async function changePassword(newPass, confirmPass) {
             </div>
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2">
+         <div class="grid gap-4 sm:grid-cols-2">
             ${coursesList.map(course => {
+              const isFinalExam = course.day === 'Final';
               const canEditThisCourse = canManageCourse(currentUser, course.id);
               const resources = Array.isArray(course.downloadable_resources) ? course.downloadable_resources : [];
               const myQuizResult = quizResultsList.find(r => r.course_id === course.id && r.user_id === currentUser.id);
 
               return `
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
                   <div>
                     <div class="flex justify-between items-center mb-2">
                       <span class="text-xs font-bold bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full">${course.day}</span>
